@@ -48,11 +48,7 @@ void MqttHandler::buildTopics() {
     _topicConfigReq = "devices/" + deviceId + "/config_request";
 
     _topicDeviceCmd = "devices/" + deviceId + "/command";
-    if (zone.length() > 0) {
-        _topicZoneCmd = "zones/" + zone + "/command";
-    } else {
-        _topicZoneCmd = "";
-    }
+    _topicZoneCmd = "zones/" + zone + "/command";
 }
 
 void MqttHandler::loop() {
@@ -61,6 +57,7 @@ void MqttHandler::loop() {
     // Wi-Fi 자체가 연결되지 않은 상태면 MQTT 처리 중단 및 상태 동기화
     if (netState != ConnectionState::WIFI_CONNECTED && netState != ConnectionState::SERVER_CONNECTED) {
         _connectMgr.setServerConnected(false);
+        _lastReconnectAttempt = 0;
         return;
     }
 
@@ -184,11 +181,8 @@ bool MqttHandler::publishCommandAck(const String& action, const String& command,
     if (powerState >= 0) {
         doc["power_state"] = (powerState > 0) ? "ON" : "OFF";
     }
-
-    String currentZone = _configMgr.getZone();
-    if (currentZone.length() > 0) {
-        doc["zone"] = currentZone;
-    }
+    doc["zone"] = _configMgr.getZone();
+    doc["mode"] = _configMgr.getModeByString();
 
     String payload;
     serializeJson(doc, payload);
@@ -286,14 +280,33 @@ void MqttHandler::handleMessage(char* topic, byte* payload, unsigned int length)
     // 2. 설정 업데이트 명령 처리 (CONFIG_UPDATE)
     else if (command == "CONFIG_UPDATE") {
         String target = doc["target"] | "";
-        if (target == "ZONE") {
-            String zone = doc["zone"] | "";
+        bool isTargetValid = false;
+        bool isAllSuccess  = true;
 
-            if (updateZone(zone)) {
-                publishCommandAck("ACK", "CONFIG_UPDATED");
-            } else {
-                publishCommandAck("NACK", "CONFIG_UPDATED");
+        if (target == "ALL" || target == "ZONE") { // ZONE
+            isTargetValid = true;
+            String zone = doc["zone"] | "";
+            if (!updateZone(zone)) {
+                isAllSuccess = false;
             }
+        }
+        if (target == "ALL" || target == "MODE") { // MODE
+            isTargetValid = true;
+            String mode = doc["mode"] | "";
+            if (mode.equalsIgnoreCase("All")) {
+                _configMgr.setMode("All");
+            } else if (mode.equalsIgnoreCase("RemoteOnly")) {
+                _configMgr.setMode("RemoteOnly");
+            } else {
+                isAllSuccess = false;
+            }
+        }
+
+        // target이 유효하고 요청된 항목이 모두 정상 처리되었을 때 ACK 1회 발행
+        if (isTargetValid && isAllSuccess) {
+            publishCommandAck("ACK", "CONFIG_UPDATED");
+        } else {
+            publishCommandAck("NACK", "CONFIG_UPDATED");
         }
     }
 }

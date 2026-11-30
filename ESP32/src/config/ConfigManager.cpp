@@ -67,6 +67,9 @@ void ConfigManager::loadFromNVS() {
     _serverPort = _prefs.getUShort("server_port", 1883);
     _zone       = _prefs.getString("zone", "default");
     _mode       = modeToEnum(_prefs.getString("mode", "All"));
+    if (_zone.length() == 0) {
+        _zone = "default";
+    }
 
     _prefs.end();
 
@@ -85,7 +88,7 @@ ModeState ConfigManager::modeToEnum(const String& str) const{
 }
 
 String ConfigManager::modeToString(ModeState mode) const{
-    String str;
+    String str = "All";
     if(mode == ModeState::All){
         str = "All";
     }
@@ -133,6 +136,7 @@ String ConfigManager::getModeByString() const {
 // Setter
 
 void ConfigManager::setWifiCredentials(const String& ssid, const String& pw) {
+    if (_wifiSsid == ssid && _wifiPw == pw) return;
     _wifiSsid = ssid;
     _wifiPw = pw;
 
@@ -143,6 +147,7 @@ void ConfigManager::setWifiCredentials(const String& ssid, const String& pw) {
 }
 
 void ConfigManager::setServerInfo(const String& host, uint16_t port) {
+    if (_serverHost == host && _serverPort == port) return;
     _serverHost = host;
     _serverPort = port;
 
@@ -153,6 +158,7 @@ void ConfigManager::setServerInfo(const String& host, uint16_t port) {
 }
 
 void ConfigManager::setZone(const String& newZone) {
+    if(newZone.length() == 0 || _zone == newZone) return;
     _zone = newZone;
 
     _prefs.begin(NVS_NAMESPACE, false);
@@ -161,14 +167,11 @@ void ConfigManager::setZone(const String& newZone) {
 }
 
 void ConfigManager::setMode(const String& newMode) {
-    _mode = modeToEnum(newMode);
-
-    _prefs.begin(NVS_NAMESPACE, false);
-    _prefs.putString("mode", modeToString(_mode));
-    _prefs.end();
+    setMode(modeToEnum(newMode));
 }
 
 void ConfigManager::setMode(const ModeState newMode) {
+    if (_mode == newMode) return;
     _mode = newMode;
 
     _prefs.begin(NVS_NAMESPACE, false);
