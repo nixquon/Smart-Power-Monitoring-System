@@ -1,6 +1,9 @@
 #include "ConfigManager.h"
-#include "Credentials.h"
-#include "CredentialsSample.h"
+#if __has_include("Credentials.h")
+    #include "Credentials.h"
+#else
+    #include "CredentialsSample.h"
+#endif
 
 ConfigManager::ConfigManager() {
 }
