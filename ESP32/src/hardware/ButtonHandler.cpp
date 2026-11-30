@@ -6,6 +6,8 @@ ButtonHandler::ButtonHandler(uint8_t buttonPin, bool activeLow)
       _lastReading(false),
       _stableState(false),
       _lastDebounceTime(0),
+      _pressStartTime(0),
+      _longPressTriggered(false),
       _clickCount(0),
       _lastReleaseTime(0) {
 }
@@ -33,12 +35,27 @@ void ButtonHandler::loop() {
     if ((now - _lastDebounceTime) >= DEBOUNCE_MS) {
         if (isPressed != _stableState) {
             _stableState = isPressed;
-
-            // 버튼을 떼는(Release) 순간 클릭 카운트 증가
-            if (!_stableState) {
-                _clickCount++;
-                _lastReleaseTime = now;
+            if (_stableState) {
+                // 버튼을 누른 순간: 눌림 시작 시각 기록
+                _pressStartTime = now;
+                _longPressTriggered = false;
             }
+            else{
+                // 버튼을 떼는(Release) 순간 클릭 카운트 증가
+                if (!_longPressTriggered) {
+                    _clickCount++;
+                    _lastReleaseTime = now;
+                }
+            }
+        }
+    }
+
+    // 버튼을 누르고 있는 동안 롱프레스(5초) 도달 감지
+    if (_stableState && !_longPressTriggered && (now - _pressStartTime) >= LONG_PRESS_MS) {
+        _longPressTriggered = true;
+        _clickCount = 0; // 대기 중이던 이전 클릭 카운트 초기화
+        if (_onLongPressCallback) {
+            _onLongPressCallback();
         }
     }
 
@@ -65,4 +82,8 @@ void ButtonHandler::onClick(ButtonCallback callback) {
 
 void ButtonHandler::onDoubleClick(ButtonCallback callback) {
     _onDoubleClickCallback = callback;
+}
+
+void ButtonHandler::onLongPress(ButtonCallback callback) {
+    _onLongPressCallback = callback;
 }

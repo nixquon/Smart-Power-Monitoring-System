@@ -19,6 +19,8 @@ public:
     void onClick(ButtonCallback callback);
     // 더블 클릭 콜백 등록
     void onDoubleClick(ButtonCallback callback);
+    // 길게 누르기(5초) 콜백 등록
+    void onLongPress(ButtonCallback callback);
 
 private:
     uint8_t _pin;
@@ -28,14 +30,19 @@ private:
     bool _stableState;
     unsigned long _lastDebounceTime;
 
+    unsigned long _pressStartTime;
+    bool _longPressTriggered;
+
     uint8_t _clickCount;
     unsigned long _lastReleaseTime;
 
     ButtonCallback _onClickCallback;
     ButtonCallback _onDoubleClickCallback;
+    ButtonCallback _onLongPressCallback;
 
     static constexpr unsigned long DEBOUNCE_MS      = 50;
     static constexpr unsigned long DOUBLE_CLICK_MS  = 350;
+    static constexpr unsigned long LONG_PRESS_MS    = 5000;
 };
 
 #endif // BUTTON_HANDLER_H
