@@ -7,7 +7,6 @@ ConnectManager::ConnectManager(ConfigManager& configMgr)
     : _configMgr(configMgr),
       _webServer(80),
       _state(ConnectionState::DISCONNECTED),
-      _configSaved(false),
       _isMqttConnected(false),
       _lastReconnectAttempt(0),
       _portalStartTime(0),
@@ -242,7 +241,6 @@ void ConnectManager::handleSave() {
 
     _configMgr.setWifiCredentials(newSSID, newPW);
     _configMgr.setServerInfo(newHost, newPort);
-    _configSaved = true;
 
     String doneHtml =
         "<!DOCTYPE html><html lang='ko'><head><meta charset='utf-8'>"
@@ -372,10 +370,6 @@ String ConnectManager::buildPortalHtml() const {
 
 void ConnectManager::setServerConnected(bool isConnected) {
     _isMqttConnected = isConnected;
-}
-
-bool ConnectManager::isConfigSaved() const {
-    return _configSaved;
 }
 
 ConnectionState ConnectManager::getState() const {

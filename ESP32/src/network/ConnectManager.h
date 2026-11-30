@@ -25,7 +25,6 @@ public:
 
     // 서버 연결 상태 설정(mqtt 모듈에서)
     void setServerConnected(bool isConnected);
-    bool isConfigSaved() const;
     ConnectionState getState() const;
     IPAddress getLocalIP() const;
 
@@ -35,7 +34,6 @@ private:
     DNSServer _dnsServer;
 
     ConnectionState _state;
-    bool _configSaved;
     bool _isMqttConnected;
     unsigned long _lastReconnectAttempt;
     unsigned long _portalStartTime;
