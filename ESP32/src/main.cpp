@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Ticker.h>
 #include "config/ConfigManager.h"
 #include "network/ConnectManager.h"
 #include "network/MqttHandler.h"
@@ -23,9 +24,6 @@ constexpr float VOLTAGE_DIVIDER      = 1.5f;   // 1kΩ + 2kΩ 분압 역보정 �
 constexpr float AC_VOLTAGE           = 220.0f; // 한국 표준 교류 전압
 constexpr float NOISE_THRESHOLD_A    = 0.06f;  // 노이즈(7~12W) 차단 기준
 
-// 텔레메트리 발행 주기
-constexpr unsigned long TELEMETRY_INTERVAL_MS = 1000;
-
 // 2. 모듈 인스턴스 생성
 ConfigManager  configMgr;
 ConnectManager connectMgr(configMgr);
@@ -39,6 +37,7 @@ PowerMonitor   powerMonitor(PIN_ACS712,
                             VOLTAGE_DIVIDER,
                             AC_VOLTAGE,
                             NOISE_THRESHOLD_A);
+Ticker resetTimer;
 
 
 // 3. 전력 모니터링 변수
@@ -72,13 +71,15 @@ void setup() {
         }
     });
 
-    // - 더블 클릭: 공장 초기화 후 재부팅 (Captive Portal 재진입용)
-    powerBtn.onDoubleClick([]() {
-        Serial.println("[Main] 버튼 더블 클릭 감지 -> 공장 초기화 및 재부팅");
+    // - 5초 길게 누르기: 공장 초기화 및 재부팅 (Captive Portal 재진입용)
+    powerBtn.onLongPress([]() {
+        Serial.println("[Main] 버튼 홀드 입력 감지 -> 공장 초기화 및 재부팅");
         statusLed.blink(5, 100);
-        delay(600);
+
+        resetTimer.once_ms(5 * 2 * 100 + 50, []() { // 지정 시간 이후 초기화 및 재부팅
         configMgr.resetToFactory();
         ESP.restart();
+        });
     });
 
     // 4. MQTT 원격 전원 제어 콜백 등록

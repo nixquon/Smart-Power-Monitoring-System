@@ -23,10 +23,10 @@ private:
     bool _activeLow;
     bool _steadyState;
 
-    uint8_t _remainToggles;
+    uint16_t _remainToggles;
     unsigned long _intervalMs;
     unsigned long _lastToggleTime;
     bool _blinkState;
 };
 
-#endif // STATUS_LED_H
+#endif // LED_CONTROL_H
