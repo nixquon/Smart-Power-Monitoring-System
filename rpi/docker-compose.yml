@@ -1,0 +1,58 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: smartplug-broker
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *default-logging
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 1883 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+
+  backend:
+    build: ./backend
+    container_name: smartplug-backend
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *default-logging
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+      - DB_PATH=/app/data/smartplug.db
+      - TZ=Asia/Seoul
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/app/static:/app/app/static
+
+  simulator:
+    build: ./simulator
+    container_name: smartplug-simulator
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *default-logging
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    environment:
+      - MQTT_HOST=mosquitto
+      - MQTT_PORT=1883
