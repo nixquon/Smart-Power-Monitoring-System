@@ -1,0 +1,86 @@
+<!-- =========================================================================
+     reports.html - 메뉴 4: 전력 사용량 리포트 및 감사 로그 뷰 파셜
+     ========================================================================= -->
+
+<!-- 1. 일별 누적 전력 사용량 리포트 -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-bold text-slate-900">📊 일별 누적 전력 사용량 리포트</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="reportZoneFilter" onchange="loadReportsAndEvents()"
+        class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white"></select>
+      <select id="reportDaysFilter" onchange="loadReportsAndEvents()"
+        class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white">
+        <option value="7">최근 7일</option>
+        <option value="30" selected>최근 30일</option>
+        <option value="90">최근 90일</option>
+      </select>
+      <button type="button" onclick="exportDailyReportCsv()"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+        📥 CSV 내보내기
+      </button>
+    </div>
+  </div>
+
+  <!-- 기간 누적 요약 카드 -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3">
+      <p class="text-[11px] font-semibold text-slate-500">조회 기간 누적 전력량</p>
+      <p id="reportTotalKwh" class="text-lg font-extrabold text-emerald-700 mt-0.5 tabular-nums">0.00 kWh</p>
+      <p id="reportTotalWhSub" class="text-[11px] text-slate-400 tabular-nums">0.0 Wh</p>
+    </div>
+    <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3">
+      <p class="text-[11px] font-semibold text-slate-500">일평균 소비 전력량</p>
+      <p id="reportAvgDailyWh" class="text-lg font-extrabold text-slate-800 mt-0.5 tabular-nums">0.0 Wh/일</p>
+      <p id="reportActiveDaysSub" class="text-[11px] text-slate-400">집계 일수 0일</p>
+    </div>
+    <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3">
+      <p class="text-[11px] font-semibold text-slate-500">최대 사용일</p>
+      <p id="reportPeakDay" class="text-sm font-bold text-slate-800 mt-1">-</p>
+      <p id="reportPeakWhSub" class="text-[11px] text-slate-400 tabular-nums">0.0 Wh</p>
+    </div>
+  </div>
+
+  <div class="h-64">
+    <canvas id="dailyReportChart"></canvas>
+  </div>
+</div>
+
+<!-- 2. 시스템 제어·자동화 감사 로그 -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <h2 class="text-base font-bold text-slate-900">📜 시스템 제어·자동화 감사 로그</h2>
+      <span id="auditFilteredCount" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">0건</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="auditEventTypeFilter" onchange="filterAuditEvents()"
+        class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+        <option value="ALL">전체 이벤트 유형</option>
+        <option value="AUTO_OFF">자동 차단 (AUTO_OFF)</option>
+        <option value="SCHEDULE">시간 예약 (SCHEDULE)</option>
+        <option value="MANUAL">수동/원격 제어 (MANUAL)</option>
+        <option value="NACK">제어 거부 (NACK)</option>
+        <option value="DISCONNECT">연결 단절 (DISCONNECT)</option>
+        <option value="CONNECT">기기 접속 (CONNECT)</option>
+      </select>
+      <input id="auditDeviceSearch" type="text" oninput="filterAuditEvents()"
+        placeholder="기기 ID, 별칭 또는 내용 검색..."
+        class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-52 focus:outline-none focus:border-blue-500" />
+    </div>
+  </div>
+
+  <div class="overflow-x-auto max-h-96 border border-slate-100 rounded-xl">
+    <table class="w-full text-left border-collapse text-xs">
+      <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500">
+        <tr>
+          <th class="p-3">시각</th>
+          <th class="p-3">유형</th>
+          <th class="p-3">기기</th>
+          <th class="p-3">상세 내용</th>
+        </tr>
+      </thead>
+      <tbody id="fullEventTableBody" class="divide-y divide-slate-100"></tbody>
+    </table>
+  </div>
+</div>

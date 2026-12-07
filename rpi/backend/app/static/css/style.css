@@ -1,0 +1,78 @@
+body {
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+}
+
+.tab-btn {
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tab-btn.active {
+  border-bottom: 2px solid #2563eb;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.tab-btn:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* 비관적 제어(PENDING) 잠금 상태 표시 */
+.btn-pending {
+  opacity: 0.65;
+  pointer-events: none;
+  cursor: wait;
+}
+
+@keyframes pulseSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner-xs {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: pulseSpin 0.65s linear infinite;
+  vertical-align: -2px;
+}
+
+/* 전 메뉴 공통 플로팅 경보 배너 등장 애니메이션 */
+@keyframes alertSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.floating-alert-card {
+  animation: alertSlideIn 0.22s ease-out forwards;
+}
+
+/* 구역 트리 및 감사 로그 영역 얇은 스크롤바 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

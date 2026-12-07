@@ -1,0 +1,226 @@
+<!-- =========================================================================
+     automations.html - 메뉴 3: 자동화 및 시간 예약 정책 관리 뷰 파셜
+     ========================================================================= -->
+
+<!-- 1. 상단 액션 바 및 등록 정책 목록 -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-base font-bold text-slate-900">⚙️ 자동화 및 시간 예약 정책</h2>
+      <p class="text-xs text-slate-500 mt-0.5">일괄 스케줄 제어 및 대기전력·과전력 안전 차단 규칙을 관리합니다.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" onclick="openCreateScheduleModal()"
+        class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs cursor-pointer transition">
+        + 시간 예약 추가
+      </button>
+      <button type="button" onclick="openCreateRuleModal()"
+        class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs cursor-pointer transition">
+        + 자동 차단 규칙 추가
+      </button>
+    </div>
+  </div>
+
+  <div id="automationList" class="divide-y divide-slate-100"></div>
+</div>
+
+<!-- 2. 시간 예약 스케줄 생성 모달 -->
+<div id="createScheduleModal" onclick="if (event.target === this) closeCreateScheduleModal();"
+     class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h3 class="text-base font-bold text-slate-900">⏰ 새 시간 예약 스케줄 등록</h3>
+      <button type="button" onclick="closeCreateScheduleModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">✕</button>
+    </div>
+
+    <div class="space-y-3 text-xs">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">스케줄 이름</label>
+        <input id="schedName" type="text" placeholder="예: 야간 연구실 일괄 소등"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">실행 시각</label>
+          <input id="schedTime" type="time" value="22:00"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">제어 동작</label>
+          <select id="schedAction" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            <option value="POWER_OFF">전원 끄기 (POWER_OFF)</option>
+            <option value="POWER_ON">전원 켜기 (POWER_ON)</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">반복 요일</label>
+        <div id="schedDaysWrap" class="flex flex-wrap gap-2.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="mon" checked /> 월</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="tue" checked /> 화</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="wed" checked /> 수</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="thu" checked /> 목</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="fri" checked /> 금</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="sat" /> 토</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="sun" /> 일</label>
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">적용 대상</label>
+        <select id="schedTargetType" onchange="toggleTargetSelect('sched')"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white mb-2">
+          <option value="ALL">전체 기기 (ALL)</option>
+          <option value="ZONE">구역별 지정</option>
+          <option value="DEVICE">기기별 지정</option>
+        </select>
+        <div id="schedTargetPickerBox" class="hidden border border-slate-200 rounded-xl p-2.5 bg-slate-50/70 max-h-48 overflow-y-auto space-y-1"></div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+      <button type="button" onclick="closeCreateScheduleModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs cursor-pointer">취소</button>
+      <button type="button" onclick="submitSchedule(this)" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">스케줄 등록</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. 조건부 자동 차단 규칙 생성 모달 -->
+<div id="createRuleModal" onclick="if (event.target === this) closeCreateRuleModal();"
+     class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h3 class="text-base font-bold text-slate-900">🛡️ 새 자동 차단 규칙 등록</h3>
+      <button type="button" onclick="closeCreateRuleModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">✕</button>
+    </div>
+
+    <div class="space-y-3 text-xs">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">규칙 이름</label>
+        <input id="ruleName" type="text" placeholder="예: 전열기 과부하 긴급 차단 (2500W 초과)"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">조건 유형</label>
+          <select id="ruleCondType" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+            <option value="UNDER_WATT">미만 (대기전력)</option>
+            <option value="OVER_WATT">초과 (과전력)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">기준 전력 (W)</label>
+          <input id="ruleThreshold" type="number" step="0.1" value="5.0"
+            class="w-full border border-slate-300 rounded-lg px-2.5 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">지속 시간 (초)</label>
+          <input id="ruleDuration" type="number" min="1" value="300"
+            class="w-full border border-slate-300 rounded-lg px-2.5 py-2" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">적용 대상</label>
+        <select id="ruleTargetType" onchange="toggleTargetSelect('rule')"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white mb-2">
+          <option value="ALL">전체 기기 (ALL)</option>
+          <option value="ZONE">구역별 지정</option>
+          <option value="DEVICE">기기별 지정</option>
+        </select>
+        <div id="ruleTargetPickerBox" class="hidden border border-slate-200 rounded-xl p-2.5 bg-slate-50/70 max-h-48 overflow-y-auto space-y-1"></div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+      <button type="button" onclick="closeCreateRuleModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs cursor-pointer">취소</button>
+      <button type="button" onclick="submitAutomationRule(this)" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">규칙 등록</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. 기존 정책 수정 모달 (시간 예약 & 조건부 자동 차단 공용) -->
+<div id="policyEditModal" onclick="if (event.target === this) closePolicyModal();"
+     class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h3 id="editPolicyModalTitle" class="text-base font-bold text-slate-900">정책 수정</h3>
+      <button type="button" onclick="closePolicyModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">✕</button>
+    </div>
+
+    <div class="space-y-3 text-xs">
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">정책 이름</label>
+        <input id="editPolicyName" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+
+      <!-- 시간 예약 전용 필드 -->
+      <div id="editScheduleFields" class="hidden space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">실행 시각</label>
+            <input id="editSchedTime" type="time" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">동작</label>
+            <select id="editSchedAction" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+              <option value="POWER_OFF">전원 끄기 (POWER_OFF)</option>
+              <option value="POWER_ON">전원 켜기 (POWER_ON)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">반복 요일</label>
+          <div id="editSchedDaysWrap" class="flex flex-wrap gap-2.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="mon" /> 월</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="tue" /> 화</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="wed" /> 수</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="thu" /> 목</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="fri" /> 금</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="sat" /> 토</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" value="sun" /> 일</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 조건 차단 전용 필드 -->
+      <div id="editRuleFields" class="hidden grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">조건 유형</label>
+          <select id="editRuleCondType" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+            <option value="UNDER_WATT">미만 (대기전력)</option>
+            <option value="OVER_WATT">초과 (과전력)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">기준 전력 (W)</label>
+          <input id="editRuleThreshold" type="number" step="0.1" class="w-full border border-slate-300 rounded-lg px-2.5 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">지속 시간 (초)</label>
+          <input id="editRuleDuration" type="number" min="1" class="w-full border border-slate-300 rounded-lg px-2.5 py-2" />
+        </div>
+      </div>
+
+      <!-- 공통 적용 대상 -->
+      <div>
+        <label class="block font-semibold text-slate-600 mb-1">적용 대상</label>
+        <select id="editPolicyTargetType" onchange="toggleTargetSelect('editPolicy')"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white mb-2">
+          <option value="ALL">전체 기기 (ALL)</option>
+          <option value="ZONE">구역별 지정</option>
+          <option value="DEVICE">기기별 지정</option>
+        </select>
+        <div id="editPolicyTargetPickerBox" class="hidden border border-slate-200 rounded-xl p-2.5 bg-slate-50/70 max-h-48 overflow-y-auto space-y-1"></div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+      <button type="button" onclick="closePolicyModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs cursor-pointer">취소</button>
+      <button type="button" onclick="savePolicyEdit(this)" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">수정 저장</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스마트 전력 관제 대시보드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 상단 글로벌 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm" aria-hidden="true">⚡</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">스마트 플러그 전력 관제 시스템</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">ESP32 멀티탭 · 실시간 원격 제어 및 에너지 자동화</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span id="mqttBadge" role="status" aria-live="polite" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span> 연결 확인 중...
+        </span>
+        <button
+          type="button"
+          onclick="refreshCurrentTab(true)"
+          title="최신 데이터로 새로고침"
+          aria-label="최신 데이터로 새로고침"
+          class="px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition cursor-pointer"
+        >
+          ↻
+        </button>
+      </div>
+    </div>
+
+    <!-- 4대 메인 내비게이션 탭 -->
+    <nav role="tablist" aria-label="관제 메뉴" class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6 overflow-x-auto text-sm">
+      <button id="tab-dashboard" role="tab" aria-selected="true" onclick="switchTab('dashboard')" class="tab-btn active py-3 whitespace-nowrap text-slate-600 hover:text-slate-900 cursor-pointer">
+        1. 통합 대시보드
+      </button>
+      <button id="tab-devices" role="tab" aria-selected="false" onclick="switchTab('devices')" class="tab-btn py-3 whitespace-nowrap text-slate-600 hover:text-slate-900 cursor-pointer">
+        2. 구역·기기 제어
+      </button>
+      <button id="tab-automations" role="tab" aria-selected="false" onclick="switchTab('automations')" class="tab-btn py-3 whitespace-nowrap text-slate-600 hover:text-slate-900 cursor-pointer">
+        3. 자동화·예약 정책
+      </button>
+      <button id="tab-reports" role="tab" aria-selected="false" onclick="switchTab('reports')" class="tab-btn py-3 whitespace-nowrap text-slate-600 hover:text-slate-900 cursor-pointer">
+        4. 전력 통계 및 감사 로그
+      </button>
+    </nav>
+  </header>
+
+  <!-- 전 메뉴 공통 플로팅 경보 팝업 스택 (과전력 차단 / 오프라인 / 제어 거부 등) -->
+  <div id="globalAlertStack" aria-live="assertive" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 w-88 max-w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- 메인 뷰 마운트 컨테이너 (views/*.html 동적 로드) -->
+  <main id="viewContainer" class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+    <section id="view-dashboard" class="space-y-6"></section>
+    <section id="view-devices" class="hidden space-y-6"></section>
+    <section id="view-automations" class="hidden space-y-6"></section>
+    <section id="view-reports" class="hidden space-y-6"></section>
+  </main>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toastBox" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
