@@ -24,6 +24,7 @@ bool ConnectManager::begin() {
     if (savedSSID.length() > 0) {
         Serial.println("[ConnectManager] Wi-Fi 비동기 접속 시작: " + savedSSID);
         WiFi.mode(WIFI_STA);
+        WiFi.setTxPower(WIFI_POWER_15dBm);
         WiFi.begin(savedSSID.c_str(), savedPW.c_str());
         _state = ConnectionState::CONNECTING;
         _lastReconnectAttempt = millis();
@@ -138,6 +139,7 @@ void ConnectManager::startCaptivePortal(const String& failureReason) {
 
     // AP 모드 변경 후 주변 Wi-Fi 초기 스캔
     WiFi.mode(WIFI_AP_STA);
+    WiFi.setTxPower(WIFI_POWER_15dBm);
     scanNetworks();
 
     // AP 개방
@@ -176,6 +178,7 @@ void ConnectManager::stopCaptivePortal() {
     _dnsServer.stop();
     WiFi.softAPdisconnect(true);
     WiFi.mode(WIFI_STA);
+    WiFi.setTxPower(WIFI_POWER_15dBm);
 }
 
 void ConnectManager::scanNetworks() {
