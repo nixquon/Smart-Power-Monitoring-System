@@ -110,10 +110,10 @@ void loop() {
 
     // 4. 1~10초 주기로 실시간 전력 텔레메트리 발행 및 시리얼 출력
     unsigned long now = millis();
-    float currentA = powerMonitor.getCurrentAmps();
-    float powerW   = powerMonitor.getPowerWatts();
-    float voltageV = powerMonitor.getVoltage();
     bool  isOn     = powerCtrl.isPowerOn();
+    float currentA = isOn ? powerMonitor.getCurrentAmps() : 0.0f;
+    float powerW   = isOn ? powerMonitor.getPowerWatts()  : 0.0f;
+    float voltageV = powerMonitor.getVoltage();
 
     bool isSignificantChange = (fabs(powerW - lastPublishedPowerW) >= POWER_CHANGE_THRESHOLD_W)
                             && (now - lastTelemetryTime >= MIN_PUBLISH_INTERVAL_MS);
