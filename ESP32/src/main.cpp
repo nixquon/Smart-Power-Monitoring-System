@@ -9,10 +9,11 @@
 #include "hardware/PowerMonitor.h"
 
 // 1. 하드웨어 핀 및 파라미터 설정
-constexpr uint8_t PIN_ACS712   = 34; // ACS712 분압 출력 핀 (ADC1)
+constexpr uint8_t PIN_ADS1115_SDA = 21; // 외장 ADS1115 I2C SDA 핀
+constexpr uint8_t PIN_ADS1115_SCL = 22; // 외장 ADS1115 I2C SCL 핀
 constexpr uint8_t PIN_RELAY    = 26; // 릴레이 제어 핀
 constexpr uint8_t PIN_BUTTON   = 18; // 택트 버튼 핀
-constexpr uint8_t PIN_LED      = 19;  // 상태 표시 LED 핀
+constexpr uint8_t PIN_LED      = 19; // 상태 표시 LED 핀
 
 constexpr bool RELAY_ACTIVE_LOW  = true;  // LOW 트리거 릴레이 모듈
 constexpr bool BUTTON_ACTIVE_LOW = true;  // 트리거 LOW 버튼
@@ -20,9 +21,9 @@ constexpr bool LED_ACTIVE_LOW    = false; // HIGH 트리거 LED
 
 // 전력 센서 파라미터 (20A ACS712, 1:2 분압배선)
 constexpr float ACS_SENSITIVITY_MV_A = 100.0f; // 20A 모델: 100.0f
-constexpr float VOLTAGE_DIVIDER      = 1.5f;   // 1kΩ + 2kΩ 분압 역보정 비율
+constexpr float VOLTAGE_DIVIDER      = 1.0f;
 constexpr float AC_VOLTAGE           = 220.0f; // 한국 표준 교류 전압
-constexpr float NOISE_THRESHOLD_A    = 0.06f;  // 노이즈(7~12W) 차단 기준
+constexpr float NOISE_THRESHOLD_A    = 0.01f;   // 노이즈(~2W) 차단
 
 // 2. 모듈 인스턴스 생성
 ConfigManager  configMgr;
@@ -32,21 +33,21 @@ MqttHandler    mqttHandler(configMgr, connectMgr);
 LedControl     statusLed(PIN_LED, LED_ACTIVE_LOW);
 ButtonHandler  powerBtn(PIN_BUTTON, BUTTON_ACTIVE_LOW);
 PowerControl   powerCtrl(configMgr, statusLed, PIN_RELAY, RELAY_ACTIVE_LOW);
-PowerMonitor   powerMonitor(PIN_ACS712,
-                            ACS_SENSITIVITY_MV_A,
-                            VOLTAGE_DIVIDER,
-                            AC_VOLTAGE,
-                            NOISE_THRESHOLD_A);
+PowerMonitor   powerMonitor(ACS_SENSITIVITY_MV_A,
+                               VOLTAGE_DIVIDER,
+                               AC_VOLTAGE,
+                               NOISE_THRESHOLD_A);
 Ticker resetTimer;
 
-
 // 3. 전력 모니터링 변수
-float lastPublishedPowerW = -999.0f; // 마지막 발행 전력 값
-unsigned long lastTelemetryTime = 0; // 마지막 전력 송신 시간
+float lastPublishedPowerW = -999.0f;  // 마지막 발행 전력 값
+unsigned long lastTelemetryTime = 0;  // 마지막 전력 송신 시간
+unsigned long lastCompareLogTime = 0; // 시리얼 비교 출력 타이머
 
-constexpr unsigned long HEARTBEAT_INTERVAL_MS = 10000; // 변화 없을 시 10초마다 발행
-constexpr unsigned long MIN_PUBLISH_INTERVAL_MS = 1000; // 발행 간격 최소값(1초)
-constexpr float POWER_CHANGE_THRESHOLD_W = 5.0f;        // 5W 이상 변화 시 즉시 발행
+constexpr unsigned long HEARTBEAT_INTERVAL_MS   = 10000; // 변화 없을 시 10초마다 발행
+constexpr unsigned long MIN_PUBLISH_INTERVAL_MS = 1000;  // 발행 간격 최소값(1초)
+constexpr unsigned long COMPARE_LOG_INTERVAL_MS = 1000;  // 시리얼 비교 출력 주기(1초)
+constexpr float POWER_CHANGE_THRESHOLD_W        = 5.0f;  // 5W 이상 변화 시 즉시 발행
 
 void setup() {
     Serial.begin(115200);
@@ -60,7 +61,8 @@ void setup() {
     statusLed.begin(false); // LED 기본값 OFF
     powerCtrl.begin(false); // 릴레이 기본값 OFF
     powerBtn.begin();
-    powerMonitor.begin(); // 전력모니터 영점 설정
+
+    powerMonitor.begin(0x48, PIN_ADS1115_SDA, PIN_ADS1115_SCL); // 외장 ADS1115 초기화 및 영점 설정
 
     // 3. 버튼 콜백 등록
     // - 단일 클릭: 수동 전원 토글 (RemoteOnly 모드면 차단됨)
@@ -77,8 +79,8 @@ void setup() {
         statusLed.blink(5, 100);
 
         resetTimer.once_ms(5 * 2 * 100 + 50, []() { // 지정 시간 이후 초기화 및 재부팅
-        configMgr.resetToFactory();
-        ESP.restart();
+            configMgr.resetToFactory();
+            ESP.restart();
         });
     });
 
@@ -95,7 +97,7 @@ void setup() {
 }
 
 void loop() {
-    // 1. 하드웨어 입력/출력 및 센서 갱신 (Non-blocking)
+    // 1. 하드웨어 입력/출력 및 센서 갱신
     powerBtn.loop();
     statusLed.loop();
     powerMonitor.update();
@@ -117,12 +119,12 @@ void loop() {
                             && (now - lastTelemetryTime >= MIN_PUBLISH_INTERVAL_MS);
     bool isHeartbeatDue      = (now - lastTelemetryTime >= HEARTBEAT_INTERVAL_MS);
 
-    if (isSignificantChange || isHeartbeatDue) { // 급변하거나 / 10초가 지나면 빌행
+    if (isSignificantChange || isHeartbeatDue) { // 급변하거나 10초가 지나면 발행
         lastTelemetryTime = now;
         lastPublishedPowerW = powerW;
 
         mqttHandler.publishTelemetry(currentA, powerW, voltageV, isOn);
         Serial.printf("[Telemetry] Power: %s | %.3f A | %.1f W\n",
-                    isOn ? "ON " : "OFF", currentA, powerW);
-        }
+                    isOn ? "ON " : "OFF", currentA, powerW);        
+    }
 }
